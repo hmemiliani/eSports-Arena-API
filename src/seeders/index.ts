@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RolesSeeder } from './seed-roles';
-import { UsersSeeder } from './seed-users';
+import { SeedOptions, UsersSeeder } from './seed-users';
 import { TournamentsSeeder } from './seed-tournaments';
 
 @Injectable()
@@ -11,9 +11,9 @@ export class Seeder {
     private readonly tournamentsSeeder: TournamentsSeeder,
   ) {}
 
-  async seed() {
+  async seed(options: SeedOptions) {
     await this.rolesSeeder.seed();
-    await this.usersSeeder.seed();
+    await this.usersSeeder.seed(options);
     await this.tournamentsSeeder.seed();
   }
 }

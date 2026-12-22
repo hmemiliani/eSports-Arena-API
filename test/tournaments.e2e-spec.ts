@@ -1,17 +1,16 @@
-import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { setupApp } from '../src/app.setup';
-import { Seeder } from '../src/seeders/index';
 
 /**
  * Runs against a real PostgreSQL database, which it EMPTIES first.
  * As a safeguard, the database name must end in "_test".
  */
 describe('eSports Arena API (e2e)', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let admin: string;
   const players: string[] = [];
 
@@ -53,11 +52,11 @@ describe('eSports Arena API (e2e)', () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    app = module.createNestApplication();
-    setupApp(app);
-    await app.init();
+    app = module.createNestApplication<NestExpressApplication>();
     await app.get(DataSource).synchronize(true);
-    await app.get(Seeder).seed();
+    process.env.SEED = 'true';
+    await setupApp(app);
+    await app.init();
 
     admin = await login('admin');
     for (const name of ['player1', 'player2', 'player3']) {

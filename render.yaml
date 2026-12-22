@@ -1,0 +1,22 @@
+# Free demo on Render, with the database on Neon.
+services:
+  - type: web
+    name: esports-arena-demo
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      # Neon connection string. The database name must end in "_demo".
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: 'true'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO
+        value: 'true'

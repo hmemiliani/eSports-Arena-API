@@ -1,17 +1,12 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { setupApp } from './app.setup';
-import { Seeder } from './seeders/index';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  setupApp(app);
-
-  // Sample data is opt-in: it creates an administrator account.
-  if (process.env.SEED === 'true') {
-    await app.get(Seeder).seed();
-  }
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  await setupApp(app);
 
   const config = new DocumentBuilder()
     .setTitle('eSports Arena API')

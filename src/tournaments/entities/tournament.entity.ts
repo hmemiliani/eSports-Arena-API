@@ -4,6 +4,7 @@ import {
   Column,
   ManyToMany,
   JoinTable,
+  CreateDateColumn,
   OneToMany,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
@@ -28,6 +29,9 @@ export class Tournament {
 
   @Column({ default: 16 })
   maxParticipants: number;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  createdAt: Date;
 
   @ManyToMany(() => User, (user) => user.tournaments)
   @JoinTable()
