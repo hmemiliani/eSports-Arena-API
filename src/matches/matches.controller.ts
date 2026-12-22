@@ -1,4 +1,12 @@
-import { Controller, Post, Body, Param, UseGuards, Get } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Param,
+  ParseIntPipe,
+  UseGuards,
+  Get,
+} from '@nestjs/common';
 import { MatchesService } from './matches.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -26,26 +34,28 @@ export class MatchesController {
     description: 'List of matches obtained successfully.',
   })
   @Get('tournament/:tournamentId')
-  async getMatchesByTournament(@Param('tournamentId') tournamentId: string) {
-    return this.matchesService.getMatchesByTournament(+tournamentId);
+  async getMatchesByTournament(
+    @Param('tournamentId', ParseIntPipe) tournamentId: number,
+  ) {
+    return this.matchesService.getMatchesByTournament(tournamentId);
   }
 
   @ApiOperation({ summary: 'Record the outcome of a match' })
   @ApiParam({ name: 'id', description: 'Match ID' })
   @ApiResponse({
-    status: 200,
+    status: 201,
     description: 'Result registered successfully.',
   })
   @ApiResponse({ status: 404, description: 'Match not found.' })
   @Roles('Admin')
   @Post(':id/register-result')
   async registerMatchResult(
-    @Param('id') matchId: string,
+    @Param('id', ParseIntPipe) matchId: number,
     @Body() registerMatchResultDto: RegisterMatchResultDto,
   ) {
     const { player1Score, player2Score } = registerMatchResultDto;
     return this.matchesService.registerMatchResult(
-      +matchId,
+      matchId,
       player1Score,
       player2Score,
     );

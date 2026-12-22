@@ -7,7 +7,7 @@ import {
   OneToMany,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
-import { Match } from 'src/matches/entities/match.entity';
+import { Match } from '../../matches/entities/match.entity';
 
 @Entity()
 export class Tournament {
@@ -35,5 +35,4 @@ export class Tournament {
 
   @OneToMany(() => Match, (match) => match.tournament, { cascade: true })
   matches: Match[];
-  users: any;
 }

@@ -25,10 +25,9 @@ import { SeedersModule } from './seeders/seeders.module';
         database: configService.get<string>('DATABASE_NAME'),
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
         autoLoadEntities: true,
-        synchronize: true,
-        ssl: {
-          rejectUnauthorized: false,
-        },
+        // Handy for development. Turn it off for data you care about.
+        synchronize: configService.get<string>('DATABASE_SYNC') === 'true',
+        ssl: configService.get<string>('DATABASE_SSL') === 'true',
       }),
     }),
     RolesModule,

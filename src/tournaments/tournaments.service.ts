@@ -1,13 +1,14 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tournament } from './entities/tournament.entity';
-import { User } from 'src/users/entities/user.entity';
-import { Match } from 'src/matches/entities/match.entity';
+import { User } from '../users/entities/user.entity';
+import { Match } from '../matches/entities/match.entity';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
 
 @Injectable()
@@ -22,44 +23,60 @@ export class TournamentsService {
   ) {}
 
   async findAll(
-    page: number = 1,
-    limit: number = 10,
+    page: number,
+    limit: number,
   ): Promise<{ data: Tournament[]; count: number }> {
-    const pageNumber = Number(page);
-    const limitNumber = Number(limit);
-
-    if (isNaN(pageNumber) || isNaN(limitNumber)) {
-      throw new Error('Page and limit must be numbers.');
-    }
-
     const [data, count] = await this.tournamentsRepository.findAndCount({
-      skip: (pageNumber - 1) * limitNumber,
-      take: limitNumber,
+      order: { id: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
 
     return { data, count };
   }
 
   async create(createTournamentDto: CreateTournamentDto): Promise<Tournament> {
+    const { name, startDate, endDate } = createTournamentDto;
+
+    if (startDate >= endDate) {
+      throw new BadRequestException(
+        'The start date must be before the end date.',
+      );
+    }
+
+    if (await this.tournamentsRepository.existsBy({ name })) {
+      throw new ConflictException(`The tournament ${name} already exists.`);
+    }
+
     const tournament = this.tournamentsRepository.create(createTournamentDto);
     return this.tournamentsRepository.save(tournament);
   }
 
-  findOneById(id: number): Promise<Tournament> {
-    return this.tournamentsRepository.findOne({
+  async findOneById(id: number): Promise<Tournament> {
+    const tournament = await this.tournamentsRepository.findOne({
       where: { id },
       relations: ['participants'],
     });
+
+    if (!tournament) {
+      throw new NotFoundException('Tournament not found.');
+    }
+
+    return tournament;
   }
 
   async remove(id: number): Promise<void> {
-    await this.tournamentsRepository.delete(id);
+    const { affected } = await this.tournamentsRepository.delete(id);
+
+    if (!affected) {
+      throw new NotFoundException('Tournament not found.');
+    }
   }
 
   async addPlayerToTournament(tournamentId: number, userId: number) {
     const tournament = await this.tournamentsRepository.findOne({
       where: { id: tournamentId },
-      relations: ['participants'],
+      relations: ['participants', 'matches'],
     });
     if (!tournament) {
       throw new NotFoundException('Tournament not found.');
@@ -74,10 +91,14 @@ export class TournamentsService {
       );
     }
 
-    if (tournament.startDate >= tournament.endDate) {
+    if (tournament.matches.length > 0) {
       throw new BadRequestException(
-        'The start date must be before the end date.',
+        'The matches have already been organized, so registration is closed.',
       );
+    }
+
+    if (tournament.endDate < new Date()) {
+      throw new BadRequestException('The tournament has already ended.');
     }
 
     if (tournament.participants.length >= tournament.maxParticipants) {
@@ -92,9 +113,7 @@ export class TournamentsService {
     }
 
     tournament.participants.push(user);
-    await this.tournamentsRepository.save(tournament);
-
-    return tournament;
+    return this.tournamentsRepository.save(tournament);
   }
 
   async organizeMatches(tournamentId: number) {
@@ -111,6 +130,12 @@ export class TournamentsService {
       throw new BadRequestException('The matches have already been organized.');
     }
 
+    if (tournament.participants.length < 2) {
+      throw new BadRequestException(
+        'At least two participants are needed to organize matches.',
+      );
+    }
+
     const players = [...tournament.participants];
 
     const newMatches: Match[] = [];
@@ -125,52 +150,50 @@ export class TournamentsService {
         1,
       )[0];
 
-      const match = this.matchesRepository.create({
-        tournament,
-        player1,
-        player2,
-      });
-      const savedMatch = await this.matchesRepository.save(match);
-      newMatches.push(savedMatch);
-    }
-
-    return {
-      ...tournament,
-      matches: newMatches,
-    };
-  }
-
-  async getLeaderboard(tournamentId: number): Promise<any[]> {
-    const tournament = await this.tournamentsRepository.findOne({
-      where: { id: tournamentId },
-      relations: ['matches'],
-    });
-
-    if (!tournament) {
-      throw new NotFoundException(
-        `Tournament with ID ${tournamentId} not found`,
+      newMatches.push(
+        this.matchesRepository.create({
+          tournament: { id: tournament.id },
+          player1,
+          player2,
+        }),
       );
     }
 
-    const leaderboard = {};
+    // Saved together: either every match is created or none is.
+    const matches = await this.matchesRepository.save(newMatches);
 
-    tournament.matches.forEach((match) => {
-      if (match.winnerId) {
-        leaderboard[match.winnerId] = (leaderboard[match.winnerId] || 0) + 1;
-      }
+    return {
+      ...tournament,
+      matches,
+      // With an odd number of players, one is left without a rival.
+      unpairedPlayer: players[0] ?? null,
+    };
+  }
+
+  async getLeaderboard(
+    tournamentId: number,
+  ): Promise<{ user: User; wins: number }[]> {
+    const tournament = await this.tournamentsRepository.findOne({
+      where: { id: tournamentId },
+      relations: ['participants', 'matches'],
     });
 
-    const sortedLeaderboard = Object.entries(leaderboard).map(
-      async ([userId, wins]) => {
-        const user = await this.usersRepository.findOne({
-          where: { id: Number(userId) },
-        });
-        return { user, wins };
-      },
-    );
+    if (!tournament) {
+      throw new NotFoundException('Tournament not found.');
+    }
 
-    return Promise.all(sortedLeaderboard).then((result) =>
-      result.sort((a, b) => Number(b.wins) - Number(a.wins)),
-    );
+    const winsByUser = new Map<number, number>();
+    for (const { winnerId } of tournament.matches) {
+      if (winnerId) {
+        winsByUser.set(winnerId, (winsByUser.get(winnerId) ?? 0) + 1);
+      }
+    }
+
+    return tournament.participants
+      .map((user) => ({ user, wins: winsByUser.get(user.id) ?? 0 }))
+      .sort(
+        (a, b) =>
+          b.wins - a.wins || a.user.username.localeCompare(b.user.username),
+      );
   }
 }

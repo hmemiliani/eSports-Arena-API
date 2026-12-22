@@ -11,9 +11,10 @@ export class AuthService {
   ) {}
 
   async validateUser(username: string, password: string): Promise<any> {
-    const user = await this.usersService.findOneByUsername(username);
+    const user = await this.usersService.findOneForLogin(username);
     if (user && (await bcrypt.compare(password, user.password))) {
-      const { ...result } = user;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password: _hash, ...result } = user;
       return result;
     }
     return null;

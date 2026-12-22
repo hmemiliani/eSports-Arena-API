@@ -5,6 +5,7 @@ import {
   Body,
   Param,
   Delete,
+  ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
 import { RolesService } from './roles.service';
@@ -67,7 +68,7 @@ export class RolesController {
   @ApiResponse({ status: 404, description: 'Role not found.' })
   @Roles('Admin')
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    return this.rolesService.remove(+id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return this.rolesService.remove(id);
   }
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity';
@@ -12,6 +13,7 @@ export class UsersSeeder {
     private readonly userRepository: Repository<User>,
     @InjectRepository(Role)
     private readonly roleRepository: Repository<Role>,
+    private readonly configService: ConfigService,
   ) {}
 
   async seed() {
@@ -28,25 +30,30 @@ export class UsersSeeder {
       );
     }
 
+    const password = await bcrypt.hash(
+      this.configService.getOrThrow<string>('SEED_PASSWORD'),
+      10,
+    );
+
     const users = [
       {
         username: 'admin',
-        password: await bcrypt.hash('password', 10),
+        password,
         role: adminRole,
       },
       {
         username: 'player1',
-        password: await bcrypt.hash('password', 10),
+        password,
         role: playerRole,
       },
       {
         username: 'player2',
-        password: await bcrypt.hash('password', 10),
+        password,
         role: playerRole,
       },
       {
         username: 'player3',
-        password: await bcrypt.hash('password', 10),
+        password,
         role: playerRole,
       },
     ];

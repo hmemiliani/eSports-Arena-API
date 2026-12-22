@@ -7,7 +7,7 @@ import {
   DeleteDateColumn,
 } from 'typeorm';
 import { Role } from '../../roles/entities/role.entity';
-import { Tournament } from 'src/tournaments/entities/tournament.entity';
+import { Tournament } from '../../tournaments/entities/tournament.entity';
 
 @Entity('users')
 export class User {
@@ -17,7 +17,8 @@ export class User {
   @Column({ unique: true })
   username: string;
 
-  @Column()
+  // Never selected by default, so it cannot leak through relations.
+  @Column({ select: false })
   password: string;
 
   @ManyToOne(() => Role, (role) => role.users, { eager: true })

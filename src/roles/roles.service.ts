@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Role } from './entities/role.entity';
@@ -14,12 +18,23 @@ export class RolesService {
     return this.rolesRepository.find();
   }
 
-  create(role: Role): Promise<Role> {
+  async create(role: Role): Promise<Role> {
+    const existing = await this.rolesRepository.findOne({
+      where: { name: role.name },
+      withDeleted: true,
+    });
+    if (existing) {
+      throw new ConflictException(`The role ${role.name} already exists.`);
+    }
     return this.rolesRepository.save(role);
   }
 
-  findOneByName(name: string): Promise<Role> {
-    return this.rolesRepository.findOneBy({ name });
+  async findOneByName(name: string): Promise<Role> {
+    const role = await this.rolesRepository.findOneBy({ name });
+    if (!role) {
+      throw new NotFoundException(`Role ${name} not found.`);
+    }
+    return role;
   }
 
   async remove(id: number): Promise<{ message: string }> {

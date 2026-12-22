@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
-import { Role } from 'src/roles/entities/role.entity';
+import { Role } from '../roles/entities/role.entity';
 import * as bcrypt from 'bcryptjs';
 
 @Injectable()
@@ -20,26 +21,30 @@ export class UsersService {
     private roleRepository: Repository<Role>,
   ) {}
 
-  findOneByUsername(username: string): Promise<User> {
-    return this.usersRepository.findOne({
-      where: { username },
-      relations: ['role'],
-    });
+  /** The only query that loads the password hash. Used for login. */
+  findOneForLogin(username: string): Promise<User | null> {
+    return this.usersRepository
+      .createQueryBuilder('user')
+      .addSelect('user.password')
+      .leftJoinAndSelect('user.role', 'role')
+      .where('user.username = :username', { username })
+      .getOne();
   }
 
   findAll(): Promise<User[]> {
     return this.usersRepository.find({ relations: ['role'] });
   }
 
-  async create(createUserDto: CreateUserDto, isAdmin: boolean): Promise<User> {
+  async create(createUserDto: CreateUserDto): Promise<User> {
     const existingUser = await this.usersRepository.findOne({
       where: { username: createUserDto.username },
+      withDeleted: true, // usernames stay unique after a soft delete
     });
     if (existingUser) {
-      throw new BadRequestException('The user already exists.');
+      throw new ConflictException('The user already exists.');
     }
 
-    const roleName = createUserDto.role || (isAdmin ? 'Admin' : 'Player');
+    const roleName = createUserDto.role ?? 'Player';
 
     const role = await this.roleRepository.findOne({
       where: { name: roleName },
@@ -56,7 +61,8 @@ export class UsersService {
       role,
     });
 
-    return this.usersRepository.save(newUser);
+    const { id } = await this.usersRepository.save(newUser);
+    return this.findOneById(id);
   }
 
   async findOneById(id: number): Promise<User> {

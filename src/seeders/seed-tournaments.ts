@@ -14,9 +14,9 @@ export class TournamentsSeeder {
     const tournaments = [
       {
         name: 'Champions League',
-        description: 'The biggest football tournament in Europe.',
-        startDate: new Date('2024-12-01'),
-        endDate: new Date('2024-12-31'),
+        description: 'Sample tournament, open for a month.',
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         maxParticipants: 16,
       },
     ];

@@ -3,9 +3,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TournamentsService } from './tournaments.service';
 import { TournamentsController } from './tournaments.controller';
 import { Tournament } from './entities/tournament.entity';
-import { Match } from '../matches/entities/match.entity'; // Importar la entidad Match
+import { Match } from '../matches/entities/match.entity';
 import { UsersModule } from '../users/users.module';
-import { AuthModule } from 'src/auth/auth.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [

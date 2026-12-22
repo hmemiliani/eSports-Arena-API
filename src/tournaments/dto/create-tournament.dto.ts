@@ -14,8 +14,8 @@ export class CreateTournamentDto {
   description: string;
 
   @ApiProperty({
-    description: 'Tournament start date',
-    example: 'DD-MM-YYYY',
+    description: 'Tournament start date (ISO 8601)',
+    example: '2027-03-01',
   })
   @IsNotEmpty()
   @IsDate()
@@ -23,8 +23,8 @@ export class CreateTournamentDto {
   startDate: Date;
 
   @ApiProperty({
-    description: 'Tournament end date',
-    example: 'DD-MM-YYYY',
+    description: 'Tournament end date (ISO 8601), after the start date',
+    example: '2027-03-15',
   })
   @IsNotEmpty()
   @IsDate()

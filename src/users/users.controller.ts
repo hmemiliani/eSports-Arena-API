@@ -5,8 +5,7 @@ import {
   Body,
   Param,
   Delete,
-  Request,
-  NotFoundException,
+  ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
@@ -46,9 +45,8 @@ export class UsersController {
   @ApiBody({ type: CreateUserDto })
   @Roles('Admin')
   @Post()
-  async create(@Body() createUserDto: CreateUserDto, @Request() req) {
-    const isAdmin = req.user?.isAdmin || false;
-    return this.usersService.create(createUserDto, isAdmin);
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
   }
 
   @ApiOperation({ summary: 'Get a user by ID' })
@@ -60,8 +58,8 @@ export class UsersController {
   @ApiResponse({ status: 404, description: 'User not found.' })
   @Roles('Admin', 'Player')
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOneById(+id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.findOneById(id);
   }
 
   @ApiOperation({ summary: 'Delete a user' })
@@ -70,21 +68,8 @@ export class UsersController {
   @ApiResponse({ status: 404, description: 'User not found.' })
   @Roles('Admin')
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    try {
-      await this.usersService.remove(+id);
-      return {
-        statusCode: 200,
-        message: 'User successfully deleted.',
-      };
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        return {
-          statusCode: 404,
-          message: error.message,
-        };
-      }
-      throw error;
-    }
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    await this.usersService.remove(id);
+    return { message: 'User successfully deleted.' };
   }
 }

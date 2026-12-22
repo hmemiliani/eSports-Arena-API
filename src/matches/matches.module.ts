@@ -4,7 +4,7 @@ import { MatchesService } from './matches.service';
 import { MatchesController } from './matches.controller';
 import { Match } from './entities/match.entity';
 import { Tournament } from '../tournaments/entities/tournament.entity';
-import { AuthModule } from 'src/auth/auth.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
